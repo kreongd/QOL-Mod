@@ -1,0 +1,23 @@
+{
+    "geode": "5.9.0",
+    "gd": {
+        "win": "2.2081",
+        "mac": "2.2081"
+    },
+    "version": "v0.1.0",
+    "id": "kreongd.qolmod",
+    "name": "QOL Mod",
+    "developer": "KreonGD",
+    "description": "Quality-Of-Life Mods Made By Me",
+    "links": {
+        "source": ""
+    },
+    "settings": {
+        "delete-all-levels": {
+            "name": "Delete All Levels Button",
+            "description": "Adds A Button To Delete All Saved And Created Levels",
+            "type": "bool",
+            "default": true
+        }
+    }
+}
