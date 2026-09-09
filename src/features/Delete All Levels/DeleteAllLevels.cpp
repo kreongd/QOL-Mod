@@ -56,8 +56,8 @@ class $modify(DALLLevelBrowserLayer, LevelBrowserLayer) {
         createQuickPopup(
             "Delete EVERYTHING?",
             "This Will <cr>Permanently Delete</c> All Favorited,\n"
-            "Downloaded, And Created Levels\n\nThis <cr>Cannot Be Undone</c>\n"
-            "... Are You Sure You Want To Continue?",
+            "Downloaded, And Created Levels\n\nThis <cr>Cannot Be Undone</c>"
+            "...\nAre You Sure You Want To Continue?",
             "Cancel", "Delete All",
             [this](FLAlertLayer*, bool btn2) {
                 if (btn2) this->nukeEverything();

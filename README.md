@@ -6,9 +6,4 @@ A Geode mod for Geometry Dash bundling small quality-of-life tweaks that are too
 
 - **Delete All Levels** — adds a button on the Saved Levels screen to permanently delete every saved and created level
 
-## Building
-
-Requires the [Geode SDK](https://geode-sdk.org/). Standard build:
-
-```bash
-geode build
+- **Windowed Mode** — Adds the ability for Mac users to apply windowed mode to their game

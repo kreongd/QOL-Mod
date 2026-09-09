@@ -4,20 +4,34 @@
         "win": "2.2081",
         "mac": "2.2081"
     },
-    "version": "v0.1.0",
+    "version": "v0.2.0",
     "id": "kreongd.qolmod",
     "name": "QOL Mod",
     "developer": "KreonGD",
     "description": "Quality-Of-Life Mods Made By Me",
     "links": {
-        "source": ""
+        "source": "https://github.com/kreongd/QOL-Mod"
     },
     "settings": {
+        "delete-all-levels-group": {
+            "type": "title",
+            "name": "Delete All Levels"
+        },
         "delete-all-levels": {
-            "name": "Delete All Levels Button",
-            "description": "Adds A Button To Delete All Saved And Created Levels",
+            "name": "Enable",
+            "description": "Adds A Button That Deletes All Saved And Created Levels",
             "type": "bool",
             "default": true
+        },
+        "windowed-mode-group": {
+            "type": "title",
+            "name": "Windowed Mode"
+        },
+        "windowed-mode": {
+            "name": "Enable",
+            "description": "Makes The Window Resizable",
+            "type": "bool",
+            "default": false
         }
     }
 }
