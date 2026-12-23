@@ -93,7 +93,7 @@ class $modify(DALLLevelBrowserLayer, LevelBrowserLayer) {
             llm->m_localLevels->removeAllObjects();
         }
         llm->updateLevelOrder();
-        llm->save();
+        llm->save(false);
 
         this->onBack(nullptr);
     }

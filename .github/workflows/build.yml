@@ -12,30 +12,27 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - name: Windows
-            os: windows-latest
-            build-type: RelWithDebInfo
+          - target: win
+            build-type: Release
+          - target: mac
+            build-type: Release
 
-          - name: macOS
-            os: macos-latest
-
-    name: ${{ matrix.config.name }}
-    runs-on: ${{ matrix.config.os }}
+    name: Build ${{ matrix.config.target }}
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Build the mod
-        uses: geode-sdk/build-geode-mod@main
+        uses: geode-sdk/build-geode-mod-docker@main
+        env:
+          SCCACHE_CACHE_MULTIARCH: "1"
         with:
-          bindings: geode-sdk/bindings
-          bindings-ref: main
-          combine: true
-          cli: "latest"
-          sdk: "5.9.0"
           target: ${{ matrix.config.target }}
-          build-config: ${{ matrix.config.build-type || 'Release' }}
+          sdk: "given"
+          build-config: ${{ matrix.config.build-type }}
+          upload: true
 
   package:
     name: Package builds
@@ -43,10 +40,6 @@ jobs:
     needs: ['build']
 
     steps:
-      - uses: geode-sdk/build-geode-mod/combine@main
-        id: build
-
-      - uses: actions/upload-artifact@v4
+      - uses: geode-sdk/build-geode-mod-docker/merge@main
         with:
-          name: Build Output
-          path: ${{ steps.build.outputs.build-output }}
+          upload: true
