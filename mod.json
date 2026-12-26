@@ -1,22 +1,16 @@
 {
-    "geode": "6.0.0",
+    "geode": "6.1.0",
     "gd": {
         "win": "2.2091",
         "mac": "2.2091"
     },
-    "version": "v1.4.0",
+    "version": "v1.5.0",
     "id": "kreongd.qolmod",
     "name": "QOL Mod",
     "developer": "KreonGD",
     "description": "Quality-Of-Life Mods Made By Me :3",
     "links": {
         "source": "https://github.com/kreongd/QOL-Mod"
-    },
-    "dependencies": {
-        "eclipse.eclipse-menu": {
-            "version": ">=v1.0.0",
-            "required": false
-        }
     },
     "settings": {
         "delete-all-levels-group": {
@@ -39,135 +33,16 @@
             "type": "bool",
             "default": false
         },
-        "hitbox-trail-group": {
+        "scroll-fix-group": {
             "type": "title",
-            "name": "Hitbox Trail"
+            "name": "Scroll Fix"
         },
-        "hitbox-trail": {
+        "scroll-fix": {
             "name": "Enable",
-            "description": "Replaces Eclipse's Hitbox Trail with QOLMod's click & hold colored trail.",
+            "description": "Fixes Scroll Issues With Reverse/Natural Scrolling",
             "type": "bool",
-            "default": true
-        },
-        "replace-eclipse-trail": {
-            "name": "Disable Eclipse's Built-In Trail",
-            "description": "Automatically turns off Eclipse's single-color trail via Eclipse's API so trails don't overlap.",
-            "type": "bool",
-            "default": true
-        },
-        "sync-with-eclipse": {
-            "name": "Sync With Eclipse Hitbox Toggles",
-            "description": "Follows Eclipse's Show Hitboxes and Show Hitboxes On Death toggles automatically.",
-            "type": "bool",
-            "default": true
-        },
-        "hitbox-trail-on-death-only": {
-            "name": "Show On Death Only",
-            "description": "Only renders the recorded hitbox trail after you die.",
-            "type": "bool",
-            "default": false
-        },
-        "hitbox-trail-max-positions": {
-            "name": "Stored Positions",
-            "description": "Maximum number of physics steps stored in the trail.",
-            "type": "int",
-            "default": 480,
-            "min": 10,
-            "max": 10000
-        },
-        "hitbox-trail-no-limit": {
-            "name": "No Position Limit",
-            "description": "Keeps every step from the entire attempt without trimming.",
-            "type": "bool",
-            "default": false
-        },
-        "hitbox-trail-reset-on-death": {
-            "name": "Reset Positions On Death",
-            "description": "Clears the stored trail at the start of every attempt.",
-            "type": "bool",
-            "default": true
-        },
-        "hitbox-trail-darken-by-age": {
-            "name": "Darken By Age",
-            "description": "Gradually darkens older trail hitboxes.",
-            "type": "bool",
-            "default": true
-        },
-        "hitbox-trail-click-colors": {
-            "name": "Click & Hold Colors",
-            "description": "Colors the trail differently when clicking, holding, and releasing.",
-            "type": "bool",
-            "default": true
-        },
-        "hitbox-trail-hold-click-colors": {
-            "name": "Different Hold Color",
-            "description": "Uses a dedicated color while holding down the button.",
-            "type": "bool",
-            "default": true
-        },
-        "hitbox-trail-player-color": {
-            "name": "Default / Release Color",
-            "description": "Hitbox trail color when not holding.",
-            "type": "rgb",
-            "default": [255, 0, 0]
-        },
-        "hitbox-trail-start-click-color": {
-            "name": "Start Click Color",
-            "description": "Hitbox trail color on the tick you press jump.",
-            "type": "rgb",
-            "default": [0, 255, 0]
-        },
-        "hitbox-trail-hold-click-color": {
-            "name": "Hold Color",
-            "description": "Hitbox trail color while holding jump.",
-            "type": "rgb",
-            "default": [0, 210, 0]
-        },
-        "hitbox-trail-end-click-color": {
-            "name": "End Click Color",
-            "description": "Hitbox trail color on the tick you release jump.",
-            "type": "rgb",
-            "default": [0, 255, 255]
-        },
-        "hitbox-trail-solid-color": {
-            "name": "Inner Hitbox Color",
-            "description": "Color of the inner solid hitbox trail.",
-            "type": "rgb",
-            "default": [0, 0, 255]
-        },
-        "hitbox-trail-opacity": {
-            "name": "Outline Opacity",
-            "description": "Opacity of the hitbox trail outlines.",
-            "type": "float",
-            "default": 1.0,
-            "min": 0.0,
-            "max": 1.0,
-            "control": {
-                "slider": true
-            }
-        },
-        "hitbox-trail-fill": {
-            "name": "Fill Hitboxes",
-            "description": "Fills the inside of each trail hitbox.",
-            "type": "bool",
-            "default": false
-        },
-        "hitbox-trail-fill-opacity": {
-            "name": "Fill Opacity",
-            "description": "Opacity of the filled interior when Fill Hitboxes is enabled.",
-            "type": "float",
-            "default": 0.25,
-            "min": 0.0,
-            "max": 1.0,
-            "control": {
-                "slider": true
-            }
-        },
-        "hitbox-trail-thick-outline": {
-            "name": "Thick Outline",
-            "description": "Makes the hitbox trail outline 2x thicker.",
-            "type": "bool",
-            "default": false
+            "default": true,
+            "platforms": ["mac"]
         }
     }
 }

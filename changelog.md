@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.5.0
+- Added ScrollFix To Fix Reverse/Natural Scrolling Issues
+
 ## v1.4.0
 - Removed Better Eclipse Hitbox Trail Due To GD Memory Issues
 
