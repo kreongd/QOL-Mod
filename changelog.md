@@ -1,33 +1,37 @@
-# Changelog
+# v1.6.1
+- Updated `about.md`
 
-## v1.5.0
+# v1.6.0
+- Added OBSReplayNamer (IDK Man)
+
+# v1.5.0
 - Added ScrollFix To Fix Reverse/Natural Scrolling Issues
 
-## v1.4.0
+# v1.4.0
 - Removed Better Eclipse Hitbox Trail Due To GD Memory Issues
 
-## v1.3.0
+# v1.3.0
 - Removed Export Platformer Saves Due To Issues
 
-## v1.2.0
+# v1.2.0
 - Added Better Eclipse Hitbox Trail (Beta)
 
-## v1.1.2
+# v1.1.2
 - Added Security & Safety Updates For Platformer Save Importing
 
-## v1.1.1
+# v1.1.1
 - Added platformer save importing from `.json` files
 - Bugfixes
 
-## v1.1.0
+# v1.1.0
 - Added platformer save exporting (Beta)
 
-## v1.0.0
+# v1.0.0
 - Updated compatibility for Geode v6.0.0 and Geometry Dash 2.2091
 
-## v0.2.0
+# v0.2.0
 - Added windowed mode support for macOS
 
-## v0.1.0
+# v0.1.0
 - Initial mod scaffold
 - Added a "Delete All Levels" option

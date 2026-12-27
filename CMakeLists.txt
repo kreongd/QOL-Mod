@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-project(kreongd.qolmod VERSION 1.5.0)
+project(kreongd.qolmod VERSION 1.6.1)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if ("${CMAKE_SYSTEM_NAME}" STREQUAL "ios" OR IOS)
@@ -23,6 +23,23 @@ endif()
 set(FETCHCONTENT_UPDATES_DISCONNECTED ON)
 add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 target_include_directories(${PROJECT_NAME} PRIVATE src)
+
+if (WIN32)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE WIN32_LEAN_AND_MEAN)
+endif()
+
+CPMAddPackage(
+    NAME IXWebSocket
+    GITHUB_REPOSITORY machinezone/IXWebSocket
+    GIT_TAG v11.4.5
+    OPTIONS "USE_TLS OFF" "USE_ZLIB OFF" "IXWEBSOCKET_INSTALL OFF"
+)
+
+if (TARGET ixwebsocket AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
+    target_compile_options(ixwebsocket PRIVATE -Wno-shorten-64-to-32)
+endif()
+
+target_link_libraries(${PROJECT_NAME} ixwebsocket)
 
 setup_geode_mod(${PROJECT_NAME})
 
