@@ -34,3 +34,39 @@ jobs:
           sdk: "given"
           build-config: ${{ matrix.config.build-type }}
           upload: true
+
+  merge:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Platform Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Merge .geode Files
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUTPUT_FILE="kreongd.qolmod.geode"
+          mkdir -p merged dist
+          mapfile -d '' FILES < <(find artifacts -type f -name '*.geode' -print0 | sort -z)
+          echo "Found ${#FILES[@]} .geode File(s)"
+          if [ "${#FILES[@]}" -lt 2 ]; then
+            echo "Expected At Least 2 .geode Files, Found ${#FILES[@]}"
+            exit 1
+          fi
+          printf '  %s\n' "${FILES[@]}"
+          for f in "${FILES[@]}"; do
+            unzip -oq "$f" -d merged
+          done
+          (cd merged && zip -qr "../dist/$OUTPUT_FILE" .)
+          echo "Contents Of Merged Archive"
+          unzip -l "dist/$OUTPUT_FILE"
+
+      - name: Upload Combined .geode
+        uses: actions/upload-artifact@v4
+        with:
+          name: kreongd.qolmod
+          path: dist/*.geode
