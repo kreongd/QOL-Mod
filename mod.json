@@ -4,7 +4,7 @@
         "win": "2.2091",
         "mac": "2.2091"
     },
-    "version": "v1.6.1",
+    "version": "v1.7.0",
     "id": "kreongd.qolmod",
     "name": "QOL Mod",
     "developer": "KreonGD",
@@ -25,13 +25,15 @@
         },
         "windowed-mode-group": {
             "type": "title",
-            "name": "Windowed Mode"
+            "name": "Windowed Mode",
+            "platforms": ["mac"]
         },
         "windowed-mode": {
             "name": "Enable",
             "description": "Makes The Window Resizable",
             "type": "bool",
-            "default": false
+            "default": false,
+            "platforms": ["mac"]
         },
         "scroll-fix-group": {
             "type": "title",
@@ -43,6 +45,34 @@
             "type": "bool",
             "default": true,
             "platforms": ["mac"]
+        },
+        "invert-editor-pan": {
+            "name": "Invert Editor Pan",
+            "description": "Reverses Vertical Editor Scrolling When The Zoom Modifier Is Not Held",
+            "type": "bool",
+            "default": false
+        },
+        "invert-zoom": {
+            "name": "Invert Pause/Menu Zoom Scroll",
+            "description": "Reverses The Scroll-Wheel Zoom Event In The Pause/Menu Scene When The Pause Layer Is Present",
+            "type": "bool",
+            "default": false
+        },
+        "obs-replay-namer-group": {
+            "type": "title",
+            "name": "OBS Replay Namer"
+        },
+        "obs-filename-format": {
+            "name": "Filename Format",
+            "description": "Tokens: {level}, {run}, {start}, {end}, {date}, {time}, {datetime}",
+            "type": "string",
+            "default": "{level} - {run} - {date} {time}"
+        },
+        "obs-websocket-password": {
+            "name": "OBS Websocket Password",
+            "description": "Password Configured In OBS Tools > Websocket Server Settings. Leave Blank If OBS Authentication Is Disabled",
+            "type": "string",
+            "default": ""
         }
     }
 }

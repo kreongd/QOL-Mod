@@ -1,3 +1,13 @@
+# v1.7.0
+## Delete All Levels
+- Fixed Duplicate Level Processing In Delete All Levels
+
+## OBS Replay Namer
+- Fixed OBS Replay Namer Authentication And Synchronization Issues
+- Improved OBS WebSocket
+- Added Customizable Replay Filename Templates
+- Bugfixes
+
 # v1.6.1
 - Updated `about.md`
 
