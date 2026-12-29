@@ -1,14 +1,14 @@
 {
-    "geode": "5.9.0",
+    "geode": "6.1.0",
     "gd": {
-        "win": "2.2081",
-        "mac": "2.2081"
+        "win": "2.2091",
+        "mac": "2.2091"
     },
-    "version": "v0.2.0",
+    "version": "v1.7.1",
     "id": "kreongd.qolmod",
     "name": "QOL Mod",
     "developer": "KreonGD",
-    "description": "Quality-Of-Life Mods Made By Me",
+    "description": "Quality-Of-Life Mods Made By Me :3",
     "links": {
         "source": "https://github.com/kreongd/QOL-Mod"
     },
@@ -25,13 +25,54 @@
         },
         "windowed-mode-group": {
             "type": "title",
-            "name": "Windowed Mode"
+            "name": "Windowed Mode",
+            "platforms": ["mac"]
         },
         "windowed-mode": {
             "name": "Enable",
             "description": "Makes The Window Resizable",
             "type": "bool",
+            "default": false,
+            "platforms": ["mac"]
+        },
+        "scroll-fix-group": {
+            "type": "title",
+            "name": "Scroll Fix"
+        },
+        "scroll-fix": {
+            "name": "Enable",
+            "description": "Fixes Scroll Issues With Reverse/Natural Scrolling",
+            "type": "bool",
+            "default": true,
+            "platforms": ["mac"]
+        },
+        "invert-editor-pan": {
+            "name": "Invert Editor Pan",
+            "description": "Reverses Vertical Editor Scrolling When The Zoom Modifier Is Not Held",
+            "type": "bool",
             "default": false
+        },
+        "invert-zoom": {
+            "name": "Invert Pause/Menu Zoom Scroll",
+            "description": "Reverses The Scroll-Wheel Zoom Event In The Pause/Menu Scene When The Pause Layer Is Present",
+            "type": "bool",
+            "default": false
+        },
+        "obs-replay-namer-group": {
+            "type": "title",
+            "name": "OBS Replay Namer"
+        },
+        "obs-filename-format": {
+            "name": "Filename Format",
+            "description": "Tokens: {level}, {run}, {start}, {end}, {date}, {time}, {datetime}",
+            "type": "string",
+            "default": "{level} - {run} - {date} {time}"
+        },
+        "obs-websocket-password": {
+            "name": "OBS Websocket Password",
+            "description": "Password Configured In OBS Tools > Websocket Server Settings. Leave Blank If OBS Authentication Is Disabled",
+            "type": "string",
+            "default": ""
         }
     }
 }

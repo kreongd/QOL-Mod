@@ -1,0 +1,15 @@
+# QOL Mod
+
+A Mod That Includes Many Quality Of Life Features
+
+## Features
+
+- Allows Mac To Go In Windowed Mode And Resize Screen
+- Adds For A Button That Quick Deletes All Saved, Favorited, And Local Levels
+- Fixes Reverse Scrolling In Editor
+- Allows For OBS Replay Buffer Saving To Have Custom Names Based On The Most Recent Run, Level, And Date
+- More Soon?
+
+## Contributions
+
+[KreonGD (Me)](mod:author.mod-id)
