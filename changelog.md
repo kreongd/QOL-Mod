@@ -1,3 +1,6 @@
+# v1.8.0
+- Added Eclipse CBF Fix
+
 # v1.7.1
 ## Scroll Fix
 - Fixed Some Settings Not Working
@@ -50,5 +53,5 @@
 - Added windowed mode support for macOS
 
 # v0.1.0
-- Initial mod scaffold
+- Initial Scaffold
 - Added a "Delete All Levels" option

@@ -4,7 +4,7 @@
         "win": "2.2091",
         "mac": "2.2091"
     },
-    "version": "v1.7.1",
+    "version": "v1.8.0",
     "id": "kreongd.qolmod",
     "name": "QOL Mod",
     "developer": "KreonGD",
@@ -12,7 +12,23 @@
     "links": {
         "source": "https://github.com/kreongd/QOL-Mod"
     },
+    "dependencies": {
+        "eclipse.eclipse-menu": {
+            "version": ">=1.10.2",
+            "required": false
+        }
+    },
     "settings": {
+        "eclipse-restore-group": {
+            "type": "title",
+            "name": "Eclipse CBF Fix"
+        },
+        "eclipse-restore": {
+            "name": "Enable",
+            "description": "Turns CBF And CBS Back On After Eclipse's Bot Is Disabled",
+            "type": "bool",
+            "default": true
+        },
         "delete-all-levels-group": {
             "type": "title",
             "name": "Delete All Levels"
