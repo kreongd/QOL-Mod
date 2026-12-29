@@ -7,7 +7,7 @@ static BOOL g_hasOrigionalStyle = NO;
 static id g_restoreObserver = nil;
 
 static NSWindow* getGameWindow() {
-    NSApplication application = [NSApplication sharedApplication];
+    NSApplication* application = [NSApplication sharedApplication];
     if (!application) return nil;
 
     NSWindow* window = [application keyWindow];
