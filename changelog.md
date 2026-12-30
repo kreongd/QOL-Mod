@@ -1,3 +1,6 @@
+# v1.8.1
+- Masked OBS WebSocket Password In Settings
+
 # v1.8.0
 - Added Eclipse CBF Fix
 

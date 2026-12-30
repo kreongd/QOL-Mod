@@ -262,11 +262,18 @@ namespace {
             Notification::create(message, icon)->show();
         });
     }
+
+    fs::path pathFromUtf8(std::string_view text) {
+        if (text.empty()) return {};
+        return fs::path(std::u8string_view(
+            reinterpret_cast<char8_t const*>(text.data()),
+            text.size()
+        ));
+    }
     
     void renameReplay(std::string const& savedPath) {
         try {
-            //u8path Interperts OBS's UTF-8 JSON Path Correctly On Windows
-            fs::path source = fs::u8path(savedPath);
+            fs::path source = pathFromUtf8(savedPath);
             std::error_code error;
 
             if (!fs::exists(source, error) || error) {
@@ -278,11 +285,11 @@ namespace {
             auto baseName = makeName();
             auto extension = source.extension();
             auto parent = source.parent_path();
-            fs::path target = parent / fs::u8path(baseName);
+            fs::path target = parent / pathFromUtf8(baseName);
             target += extension;
 
             for (unsigned int suffix = 2; fs::exists(target, error) && !error; suffix++) {
-                target = parent / fs::u8path(fmt::format("{} ({})", baseName, suffix));
+                target = parent / pathFromUtf8(fmt::format("{} ({})", baseName, suffix));
                 target += extension;
             }
 
@@ -421,20 +428,140 @@ public:
     }
 };
 
+class PasswordSettingV3 final : public SettingV3 {
+protected:
+    std::string m_defaultValue;
+    std::string m_value;
+
+public:
+    static Result<std::shared_ptr<SettingV3>> parse(
+        std::string const& key,
+        std::string const& modID,
+        matjson::Value const& json
+    ) {
+        auto res = std::make_shared<PasswordSettingV3>();
+        auto root = checkJson(json, "PasswordSettingV3");
+
+        res->init(key, modID, root);
+        res->parseNameAndDescription(root);
+        res->parseEnableIf(root);
+        root.has("default").into(res->m_defaultValue);
+        res->m_value = res->m_defaultValue;
+
+        root.checkUnknownKeys();
+        return root.ok(std::static_pointer_cast<SettingV3>(res));
+    }
+
+    std::string const& getDefaultValue() const {return m_defaultValue; }
+    std::string const& getValue() const {return m_value; }
+
+    void setValue(std::string value) {
+        m_value = std::move(value);
+        updateObsPassword(m_value);
+    }
+
+    bool load(matjson::Value const& json) override {
+        auto res = json.asString();
+        if (!res) return false;
+        this->setValue(res.unwrap());
+        return true;
+    }
+
+    bool save(matjson::Value& json) const override {
+        json = m_value;
+        return true;
+    }
+
+    bool isDefaultValue() const override {return m_value == m_defaultValue; }
+    void reset() override {this->setValue(m_defaultValue); }
+
+    SettingNodeV3* createNode(float width) override;
+};
+
+class PasswordSettingNodeV3 final : public SettingNodeV3 {
+protected:
+    TextInput* m_input = nullptr;
+
+    std::shared_ptr<PasswordSettingV3> getPasswordSetting() const {
+        return std::static_pointer_cast<PasswordSettingV3>(this->getSetting());
+    }
+
+    bool init(std::shared_ptr<PasswordSettingV3> setting, float width) {
+        if (!SettingNodeV3::init(setting, width)) return false;
+
+        m_input = TextInput::create(140.f, "Password", "chatFont.fnt");
+        m_input->setPasswordMode(true);
+        m_input->setScale(0.75f);
+        m_input->setString(setting->getValue(), false);
+        m_input->setCallback([this](std::string const&) {
+            this->markChanged(m_input);
+        });
+
+        auto menu = this->getButtonMenu();
+        menu->setContentWidth(120.f);
+        menu->addChild(m_input);
+        menu->updateLayout();
+
+        this->updateState(nullptr);
+        return true;
+    }
+
+    void updateState(CCNode* invoker) override {
+        SettingNodeV3::updateState(invoker);
+        if (m_input) m_input->setEnabled(this->getSetting()->shouldEnable());
+    }
+
+    void onCommit() override {
+        this->getPasswordSetting()->setValue(std::string(m_input->getString()));
+    }
+
+    void onResetToDefault() override {
+        m_input->setString(this->getPasswordSetting()->getDefaultValue(), false);
+    }
+
+public:
+    static PasswordSettingNodeV3* create(std::shared_ptr<PasswordSettingV3> setting, float width) {
+        auto ret = new PasswordSettingNodeV3();
+        if (ret && ret->init(setting, width)) {
+            ret->autorelease();
+            return ret;
+        }
+        CC_SAFE_DELETE(ret);
+        return nullptr;
+    }
+
+    bool hasUncommittedChanges() const override {
+        return m_input && std::string(m_input->getString()) != this->getPasswordSetting()->getValue();
+    }
+
+    bool hasNonDefaultValue() const override {
+        return m_input && std::string(m_input->getString()) != this->getPasswordSetting()->getDefaultValue();
+    }
+};
+
+SettingNodeV3* PasswordSettingV3::createNode(float width) {
+    return PasswordSettingNodeV3::create(
+        std::static_pointer_cast<PasswordSettingV3>(shared_from_this()),
+        width
+    );
+}
+
 static std::unique_ptr<ix::WebSocket> g_obsSocket;
 
 $on_mod(Loaded) {
+    if (auto res = Mod::get()->registerCustomSettingType("password-string", &PasswordSettingV3::parse); !res) {
+        log::error("(OBS Replay Namer): Failed To Register Password Setting: {}", res.unwrapErr());
+    }
     //Read Settings Before The WebSocket Starts, Then Keep Thread Safe
     //Cache Syncronized Whenever The User Changes Either Setting
     updateFilenameFormat(Mod::get()->getSettingValue<std::string>("obs-filename-format"));
-    updateObsPassword(Mod::get()->getSettingValue<std::string>("obs-websocket-password"));
-
     listenForSettingChanges<std::string>("obs-filename-format", [](std::string value) {
         updateFilenameFormat(std::move(value));
     });
-    listenForSettingChanges<std::string>("obs-websocket-password", [](std::string value) {
-        updateObsPassword(std::move(value));
-    });
+
+    if (auto setting = std::dynamic_pointer_cast<PasswordSettingV3>(Mod::get()->getSetting("obs-websocket-password"))) {
+        updateObsPassword(setting->getValue());
+    }
     ix::initNetSystem();
 
     g_obsSocket = std::make_unique<ix::WebSocket>();

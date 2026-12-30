@@ -15,7 +15,7 @@ namespace {
         bool m_cbf = false, m_cbs = false;
 
         void setPending(bool pending) {
-            Mod::get()->getSavedValue("eclipse-restore-pending", pending);
+            Mod::get()->setSavedValue("eclipse-restore-pending", pending);
             (void) Mod::get()->saveData(); //Survives Crash
         }
 

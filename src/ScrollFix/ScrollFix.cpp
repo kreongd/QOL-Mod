@@ -35,6 +35,7 @@ class $modify(ConsistentScrollEditorUI, EditorUI) {
             bool zoomModifierHeld = kb && (kb->getControlKeyPressed() || kb->getCommandKeyPressed());
             bool invert = zoomModifierHeld ? g_invertEditorZoom : g_invertEditorPan;
 
+            log::info("Editor Scroll: y={} x={} modifier={} invert={}", x, y, zoomModifierHeld, invert);
             if (invert) y = -y;
         }
         return EditorUI::scrollWheel(y, x);
