@@ -238,7 +238,7 @@ namespace {
 
     bool isWindowsReservedName(std::string_view name) {
         auto stem = name.substr(0, name.find('.'));
-        while (!stem.empty() && stem.back() == ' ') stem.pop_back();
+        while (!stem.empty() && stem.back() == ' ') stem.remove_suffix(1);
 
         std::string upper;
         upper.reserve(stem.size());
