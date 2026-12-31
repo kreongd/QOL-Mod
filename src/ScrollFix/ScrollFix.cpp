@@ -1,4 +1,6 @@
 #include <Geode/Geode.hpp>
+
+#ifdef GEODE_IS_MACOS
 #include <Geode/binding/FLAlertLayer.hpp>
 #include <Geode/loader/SettingV3.hpp>
 #include <Geode/modify/EditorUI.hpp>
@@ -11,12 +13,13 @@ namespace {
     bool g_invertEditorPan = false;
     bool g_invertZoom = false;
 
-    bool hasVisibleBlockingPopup(CCNode* node) {
-        if (!node || !node->isVisible()) return false;
-        if (typeinfo_cast<FLAlertLayer*>(node)) return true;
+    bool hasVisibleBlockingPopup(CCScene* scene) {
+        if (!scene) return false;
+        auto children = scene->getChildren();
+        if (!children) return false;
 
-        for (auto child : CCArrayExt<CCNode*>(node->getChildren())) {
-            if (hasVisibleBlockingPopup(child)) return true;
+        for (auto child : CCArrayExt<CCNode*>(children)) {
+            if (child && child->isVisible() && typeinfo_cast<FLAlertLayer*>(child)) return true;
         }
         return false;
     }
@@ -30,36 +33,36 @@ class $modify(ConsistentScrollEditorUI, EditorUI) {
     }
 
     bool scrollWheel(float y, float x) {
-        if (y != 0.0f) {
-            auto kb = CCKeyboardDispatcher::get();
-            bool zoomModifierHeld = kb && (kb->getControlKeyPressed() || kb->getCommandKeyPressed());
-            bool invert = zoomModifierHeld ? g_invertEditorZoom : g_invertEditorPan;
+        auto kb = CCKeyboardDispatcher::get();
+        bool ctrl = kb && kb->getControlKeyPressed();
+        bool cmd = kb && kb->getCommandKeyPressed();
+        bool alt = kb && kb->getAltKeyPressed();
+        bool zoomModifierHeld = ctrl || cmd;
+        bool invert = zoomModifierHeld ? g_invertEditorZoom : g_invertEditorPan;
 
-            log::info("Editor Scroll: y={} x={} modifier={} invert={}", x, y, zoomModifierHeld, invert);
-            if (invert) y = -y;
-        }
-        return EditorUI::scrollWheel(y, x);
+        float newY = (y != 0.0f && invert) ? -y : y;
+        log::debug(
+            "Editor Scroll: y={} -> {} x={} ctrl={} cmd={} alt={} invert={}",
+            y, newY, x, ctrl, cmd, alt, invert
+        );
+        return EditorUI::scrollWheel(newY, x);
     }
 };
 
-//Zoom Safeguard
 $execute {
+    g_invertEditorZoom = Mod::get()->getSettingValue<bool>("scroll-fix");
     g_invertEditorPan = Mod::get()->getSettingValue<bool>("invert-editor-pan");
     g_invertZoom = Mod::get()->getSettingValue<bool>("invert-zoom");
 
+    listenForSettingChanges<bool>("scroll-fix", [](bool enabled) {
+        g_invertEditorZoom = enabled;
+    });
     listenForSettingChanges<bool>("invert-editor-pan", [](bool enabled) {
         g_invertEditorPan = enabled;
     });
     listenForSettingChanges<bool>("invert-zoom", [](bool enabled) {
         g_invertZoom = enabled;
     });
-
-#ifdef GEODE_IS_MACOS
-    g_invertEditorZoom = Mod::get()->getSettingValue<bool>("scroll-fix");
-    listenForSettingChanges<bool>("scroll-fix", [](bool enabled) {
-        g_invertEditorZoom = enabled;
-    });
-#endif
 
     ScrollWheelEvent().listen([](double x, double y) -> bool {
         if (!g_invertZoom || y == 0.0) return ListenerResult::Propagate;
@@ -72,10 +75,14 @@ $execute {
             return ListenerResult::Propagate;
         }
 
-        s_forwarding = true;
-        ScrollWheelEvent().send(x, -y);
-        s_forwarding = false;
+        struct ForwardGuard {
+            bool& flag;
+            explicit ForwardGuard(bool& f) : flag(f) {flag = true; }
+            ~ForwardGuard() {flag = false; }
+        } guard(s_forwarding);
 
+        ScrollWheelEvent().send(x, -y);
         return ListenerResult::Stop;
     }, Priority::VeryEarly).leak();
 }
+#endif

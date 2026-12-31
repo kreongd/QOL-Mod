@@ -1,3 +1,14 @@
+# v1.8.2
+
+## OBS Replay Namer
+- Fixed Settings UI
+- Fixed OBS Password Not Saving
+- Improved Security
+
+## Scroll Fix
+- Fixed Editor Scroll Not Working (Maybe...)
+- Removed Scroll-Fix Settings If Not On MacOS
+
 # v1.8.1
 - Masked OBS WebSocket Password In Settings
 

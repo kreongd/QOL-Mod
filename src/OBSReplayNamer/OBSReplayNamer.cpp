@@ -6,21 +6,23 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <ctime>
 #include <exception>
 #include <filesystem>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
-#include <memory>
 
 using namespace geode::prelude;
 namespace fs = std::filesystem;
 
 namespace {
+    std::atomic<bool> g_enabled = true;
     std::mutex g_runMutex;
     std::string g_levelName = "Unknown Level";
     std::string g_runName = "No Run";
@@ -31,6 +33,10 @@ namespace {
     std::mutex g_settingsMutex;
     std::string g_filenameFormat = "{level} - {run} - {date} {time}";
     std::string g_obsPassword;
+
+    std::mutex g_socketMutex;
+    std::unique_ptr<ix::WebSocket> g_obsSocket;
+    bool g_netInitialized = false;
 
     std::string getFilenameFormat() {
         std::lock_guard lock(g_settingsMutex);
@@ -166,8 +172,8 @@ namespace {
             bool hasSecond = i + 1U < size;
             bool hasThird = i + 2U < size;
 
-            if (hasSecond) value |= static_cast<uint32_t>(data[i + 1U]) << 8U;
-            if (hasThird) value |= static_cast<uint32_t>(data[i + 2U]);
+            if (hasSecond) value |= static_cast<std::uint32_t>(data[i + 1U]) << 8U;
+            if (hasThird) value |= static_cast<std::uint32_t>(data[i + 2U]);
 
             output.push_back(alphabet[(value >> 18U) & 0x3fU]);
             output.push_back(alphabet[(value >> 12U) & 0x3fU]);
@@ -184,15 +190,40 @@ namespace {
         return base64Encode(responseHash.data(), responseHash.size());
     }
 
-    std::string replaceAll(std::string text, std::string_view token, std::string_view value) {
-        if (token.empty()) return text;
+    std::string expandTokens(
+        std::string_view format,
+        std::string_view level,
+        std::string_view run,
+        int start, int end,
+        std::string_view date,
+        std::string_view time,
+        std::string_view datetime
+    ) {
+        std::string out;
+        out.reserve(format.size() + level.size() + run.size() + 32);
 
-        size_t position = 0;
-        while ((position = text.find(token, position)) != std::string::npos) {
-            text.replace(position, token.size(), value.data(), value.size());
-            position += value.size();
+        std::string startStr = std::to_string(start);
+        std::string endStr = std::to_string(end);
+
+        size_t i = 0;
+        while (i < format.size()) {
+            if (format[i] == '{') {
+                size_t close = format.find('}', i + 1);
+                if (close != std::string_view::npos) {
+                    std::string_view token = format.substr(i, close - i + 1);
+                    if (token == "{level}") {out += level; i = close + 1; continue; }
+                    if (token == "{run}") {out += run; i = close + 1; continue; }
+                    if (token == "{start}") {out += startStr; i = close + 1; continue; }
+                    if (token == "{end}") {out += endStr; i = close + 1; continue; }
+                    if (token == "{date}") {out += date; i = close + 1; continue; }
+                    if (token == "{time}") {out += time; i = close + 1; continue; }
+                    if (token == "{datetime}") {out += datetime; i = close + 1; continue; }
+                }
+            }
+            out.push_back(format[i]);
+            i++;
         }
-        return text;
+        return out;
     }
 
     std::tm getLocalTime(std::time_t timestamp) {
@@ -205,6 +236,25 @@ namespace {
         return result;
     }
 
+    bool isWindowsReservedName(std::string_view name) {
+        auto stem = name.substr(0, name.find('.'));
+        while (!stem.empty() && stem.back() == ' ') stem.pop_back();
+
+        std::string upper;
+        upper.reserve(stem.size());
+        for (char c : stem) {
+            auto uc = static_cast<unsigned char>(c);
+            upper.push_back(static_cast<char>((uc >= 'a' && uc <= 'z') ? (uc - 32) : uc));
+        }
+
+        static constexpr std::array<std::string_view, 22> reserved = {
+            "CON", "PRN", "AUX", "NUL",
+            "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+            "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
+        };
+        return std::find(reserved.begin(), reserved.end(), upper) != reserved.end();
+    }
+
     std::string sanitizeFilename(std::string value) {
         static constexpr std::string_view invalid = "/\\:*?\"<>|";
 
@@ -214,7 +264,16 @@ namespace {
         }
 
         while (!value.empty() && (value.back() == '.' || value.back() == ' ')) value.pop_back();
+        constexpr size_t maxLen = 200;
+        if (value.size() > maxLen) {
+            size_t cut = maxLen;
+            while (cut > 0 && (static_cast<unsigned char>(value[cut]) & 0xC0U) == 0x80U) cut--;
+            value.resize(cut);
+            while (!value.empty() && (value.back() == '.' || value.back() == ' ')) value.pop_back();
+        }
+
         if (value.empty()) value = "Replay";
+        if (isWindowsReservedName(value)) value.insert(value.begin(), '_');
         return value;
     }
 
@@ -245,16 +304,8 @@ namespace {
         auto format = getFilenameFormat();
         if (format.empty()) format = "{level} - {run} - {date} {time}";
 
-        format = replaceAll(std::move(format), "{level}", level);
-        format = replaceAll(std::move(format), "{run}", run);
-        format = replaceAll(std::move(format), "{start}", std::to_string(start));
-        format = replaceAll(std::move(format), "{end}", std::to_string(end));
-        format = replaceAll(std::move(format), "{date}", date);
-        format = replaceAll(std::move(format), "{time}", time);
-        format = replaceAll(std::move(format), "{datetime}", dateTime);
-        //Add Move Eventually???
-
-        return sanitizeFilename(std::move(format));
+        auto expanded = expandTokens(format, level, run, start, end, date, time, dateTime);
+        return sanitizeFilename(std::move(expanded));
     }
 
     void notify(std::string message, NotificationIcon icon) {
@@ -288,6 +339,11 @@ namespace {
             fs::path target = parent / pathFromUtf8(baseName);
             target += extension;
 
+            if (target == source) {
+                log::info("(OBS Replay Namer): Replay Already Named {}", baseName);
+                return;
+            }
+
             for (unsigned int suffix = 2; fs::exists(target, error) && !error; suffix++) {
                 target = parent / pathFromUtf8(fmt::format("{} ({})", baseName, suffix));
                 target += extension;
@@ -302,6 +358,7 @@ namespace {
             //ReplayBufferSaved Is Emitted After OBS Has Saved The Replay
             //Perform One Rename Attempt. Never Block The WebSocket Callback
             //With A Multi-Second Sleep/Retry Loop
+            if (!g_enabled.load(std::memory_order_relaxed)) return;
             fs::rename(source, target, error);
             if (error) {
                 log::error("[QOL Mod (OBS Replay Namer)]: Rename Failed For {}: {}", savedPath, error.message());
@@ -311,7 +368,7 @@ namespace {
 
             notify("Replay Renamed: " + baseName, NotificationIcon::Success);
         } catch (std::exception const& exception) {
-            log::error("[QOL Mod (OBS Replay namer)]: Exception While Renaming Replay: {}", exception.what());
+            log::error("(OBS Replay Namer): Exception While Renaming Replay: {}", exception.what());
             notify("Replay Saved, But Renaming Failed", NotificationIcon::Error);
         }
     }
@@ -320,7 +377,7 @@ namespace {
         auto rpcVersion = hello["d"]["rpcVersion"].asInt().unwrapOr(1);
         matjson::Value identify;
 
-        if (hello["d"].contains("authentication")) {
+        if (hello["d"].contains("authentication") && hello["d"]["authentication"].isObject()) {
             auto salt = hello["d"]["authentication"]["salt"].asString().unwrapOr("");
             auto challenge = hello["d"]["authentication"]["challenge"].asString().unwrapOr("");
             auto password = getObsPassword();
@@ -372,58 +429,145 @@ namespace {
         auto path = json["d"]["eventData"]["savedReplayPath"].asString().unwrapOr("");
         if (!path.empty()) renameReplay(path);
     }
+
+    void startObsSocket() {
+        std::lock_guard lock(g_socketMutex);
+        if (g_obsSocket) return;
+
+        if (!g_netInitialized) {
+            ix::initNetSystem();
+            g_netInitialized = true;
+        }
+
+        auto socket = std::make_unique<ix::WebSocket>();
+        ix::WebSocket* rawSocket = socket.get();
+
+        socket->setUrl("ws://127.0.0.1:4455");
+        socket->setPingInterval(30);
+        socket->enableAutomaticReconnection();
+        socket->setMinWaitBetweenReconnectionRetries(1000);
+        socket->setMaxWaitBetweenReconnectionRetries(10000);
+
+        socket->setOnMessageCallback([rawSocket](ix::WebSocketMessagePtr const& message) {
+            if (!message || !g_enabled.load(std::memory_order_relaxed)) return;
+
+            switch (message->type) {
+                case ix::WebSocketMessageType::Message:
+                    onMessage(*rawSocket, message->str);
+                    break;
+                case ix::WebSocketMessageType::Open:
+                    log::info("(OBS Replay Namer): WebSocket Connected! Waiting For OBS Handshake");
+                    break;     
+                case ix::WebSocketMessageType::Close:
+                    log::warn("(OBS Replay Namer): WebSocket Disconnected. Automatic Reconnection Is Enabled");
+                    break;
+                case ix::WebSocketMessageType::Error:
+                    log::warn("(OBS Replay Namer): WebSocket Connection Error: {}", message->errorInfo.reason);
+                    break;
+                default:
+                    break;
+            }
+        });
+
+        socket->start();
+        g_obsSocket = std::move(socket);
+    }
+
+    void stopObsSocket() {
+        std::unique_ptr<ix::WebSocket> socket;
+        {
+            std::lock_guard lock(g_socketMutex);
+            socket = std::move(g_obsSocket);
+        }
+        if (socket) socket->stop();
+    }
 }
 
 class $modify(NamerPlayLayer, PlayLayer) {
 public:
-    struct Fields {int start = 0;};
+    struct Fields {
+        std::string levelName = "Unknown Level";
+        bool isPlatformer = false;
+        bool isStartPos = false;
+        int start = 0;
+        int lastEnd = -1;
+        int lastFinalEnd = -1;
+        bool attemptFinished = false;
+        bool hasFinalRun = false;
+    };
+
+    void writeRun(int end, bool isFinal) {
+        if (!g_enabled.load(std::memory_order_relaxed) || !m_level) return;
+
+        int start = m_fields->isStartPos ? m_fields->start : 0;
+        std::string run;
+
+        if (m_fields->isPlatformer) run = "Platformer";
+        else if (m_fields->isStartPos) run = fmt::format("{}%-{}%", start, end);
+        else run = fmt::format("{}%", end);
+
+        setRun(m_fields->levelName, std::move(run), start, end);
+
+        if (isFinal) {
+            m_fields->hasFinalRun = true;
+            m_fields->attemptFinished = true;
+            m_fields->lastFinalEnd = end;
+        }
+        m_fields->lastEnd = end;
+    }
 
     bool init(GJGameLevel* level, bool dontCreateObjects) {
         if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
-        auto levelName = m_level ? std::string(m_level->m_levelName) : "Unknown Level";
-        m_fields->start = m_startPosObject ? getCurrentPercentInt() : 0;
-        setRun(levelName, "No Run", m_fields->start, m_fields->start);
+        m_fields->levelName = m_level ? std::string(m_level->m_levelName) : "Unknown Level";
+        m_fields->isPlatformer = m_level && m_level->isPlatformer();
+        m_fields->isStartPos = m_startPosObject != nullptr;
+        m_fields->start = m_fields->isStartPos ? getCurrentPercentInt() : 0;
+        m_fields->lastEnd = -1;
+        m_fields->lastFinalEnd = -1;
+        m_fields->attemptFinished = false;
+        m_fields->hasFinalRun = false;
+
+        setRun(m_fields->levelName, "No Run", m_fields->start, m_fields->start);
         return true;
     }
 
     void resetLevel() {
         PlayLayer::resetLevel();
+
+        m_fields->isStartPos = m_startPosObject != nullptr;
         m_fields->start = m_startPosObject ? getCurrentPercentInt() : 0;
-        setRun(
-            m_level ? std::string(m_level->m_levelName) : "Unknown Level",
-            "No Run",
-            m_fields->start, m_fields->start
-        );
-    }
+        m_fields->lastEnd = -1;
+        m_fields->attemptFinished = false;
 
-    void saveRun(int end) {
-        if (!m_level) return;
-
-        auto start = m_startPosObject ? m_fields->start : 0;
-        std::string run;
-
-        if (m_level->isPlatformer()) run = "Platformer";
-        else if (m_startPosObject) run = fmt::format("{}%-{}%", start, end);
-        else run = fmt::format("{}%", end);
-
-        setRun(std::string(m_level->m_levelName), run, start, end);
+        if (!m_fields->hasFinalRun) {
+            setRun(m_fields->levelName, "No Run", m_fields->start, m_fields->start);
+        }
     }
 
     void update(float dt) {
         PlayLayer::update(dt);
 
-        if (m_level && !m_isPaused) saveRun(getCurrentPercentInt());
+        if (!g_enabled.load(std::memory_order_relaxed) || !m_level || m_isPaused || m_hasCompletedLevel || m_fields->attemptFinished) return;
+
+        int end = getCurrentPercentInt();
+        if (end == m_fields->lastEnd) return;
+        if (m_fields->hasFinalRun && end <= m_fields->lastFinalEnd) return;
+
+        writeRun(end, false);
     }
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         PlayLayer::destroyPlayer(player, object);
 
-        if (player && object != m_anticheatSpike && player->m_isDead) saveRun(getCurrentPercentInt());
+        if (!g_enabled.load(std::memory_order_relaxed)) return;
+        if (player && object != m_anticheatSpike && player->m_isDead && !m_fields->attemptFinished) {
+            writeRun(getCurrentPercentInt(), true);
+        }
     }
 
     void levelComplete() {
-        saveRun(100);
+        writeRun(100, true);
         PlayLayer::levelComplete();
     }
 };
@@ -458,17 +602,21 @@ public:
     void setValue(std::string value) {
         m_value = std::move(value);
         updateObsPassword(m_value);
+        this->markChanged();
     }
 
     bool load(matjson::Value const& json) override {
         auto res = json.asString();
         if (!res) return false;
-        this->setValue(res.unwrap());
+        m_value = res.unwrap();
+        updateObsPassword(m_value);
+        log::info("(OBS Replay Namer): load() Read Password");
         return true;
     }
 
     bool save(matjson::Value& json) const override {
         json = m_value;
+        log::info("(OBS Replay Namer): save() Wrote Password");
         return true;
     }
 
@@ -492,6 +640,7 @@ protected:
         m_input = TextInput::create(140.f, "Password", "chatFont.fnt");
         m_input->setPasswordMode(true);
         m_input->setScale(0.75f);
+        m_input->setAnchorPoint({0.5f, 0.5f});
         m_input->setString(setting->getValue(), false);
         m_input->setCallback([this](std::string const&) {
             this->markChanged(m_input);
@@ -500,7 +649,13 @@ protected:
         auto menu = this->getButtonMenu();
         menu->setContentWidth(120.f);
         menu->addChild(m_input);
-        menu->updateLayout();
+        if (menu->getLayout()) menu->updateLayout();
+        else {
+            m_input->setPosition({
+                menu->getContentWidth() / 2.f,
+                menu->getContentHeight() / 2.f
+            });
+        }
 
         this->updateState(nullptr);
         return true;
@@ -512,11 +667,14 @@ protected:
     }
 
     void onCommit() override {
-        this->getPasswordSetting()->setValue(std::string(m_input->getString()));
+        auto value = std::string(m_input->getString());
+        this->getPasswordSetting()->setValue(std::move(value));
+        (void)Mod::get()->saveData();
     }
 
     void onResetToDefault() override {
         m_input->setString(this->getPasswordSetting()->getDefaultValue(), false);
+        this->markChanged(m_input);
     }
 
 public:
@@ -546,8 +704,6 @@ SettingNodeV3* PasswordSettingV3::createNode(float width) {
     );
 }
 
-static std::unique_ptr<ix::WebSocket> g_obsSocket;
-
 $on_mod(Loaded) {
     if (auto res = Mod::get()->registerCustomSettingType("password-string", &PasswordSettingV3::parse); !res) {
         log::error("(OBS Replay Namer): Failed To Register Password Setting: {}", res.unwrapErr());
@@ -562,38 +718,15 @@ $on_mod(Loaded) {
     if (auto setting = std::dynamic_pointer_cast<PasswordSettingV3>(Mod::get()->getSetting("obs-websocket-password"))) {
         updateObsPassword(setting->getValue());
     }
-    ix::initNetSystem();
 
-    g_obsSocket = std::make_unique<ix::WebSocket>();
-    g_obsSocket->setUrl("ws://127.0.0.1:4455");
-    g_obsSocket->setPingInterval(30);
-    g_obsSocket->enableAutomaticReconnection();
-    g_obsSocket->setMinWaitBetweenReconnectionRetries(1000);
-    g_obsSocket->setMaxWaitBetweenReconnectionRetries(10000);
-
-    g_obsSocket->setOnMessageCallback([](ix::WebSocketMessagePtr const& message) {
-        if (!message) return;
-
-        switch (message->type) {
-            case ix::WebSocketMessageType::Message:
-                if (g_obsSocket) onMessage(*g_obsSocket, message->str);
-                break;
-
-            case ix::WebSocketMessageType::Open:
-                log::info("[QOL Mod (OBS Replay Namer)]: WebSocket Connected! Waiting For OBS Handshake");
-                break;
-            
-            case ix::WebSocketMessageType::Close:
-                log::warn("[QOL Mod (OBS Replay Namer)]: WebSocket Disconnected. Automatic Reconnection Is Enabled");
-                break;
-
-            case ix::WebSocketMessageType::Error:
-                log::warn("[QOL Mod (OBS Replay Namer)]: WebSocket Connection Error: {}", message->errorInfo.reason);
-                break;
-            
-            default:
-                break;
-        }
+    g_enabled.store(Mod::get()->getSettingValue<bool>("obs-replay-namer"));
+    listenForSettingChanges<bool>("obs-replay-namer", [](bool enabled) {
+        g_enabled.store(enabled);
+        if (enabled) startObsSocket();
+        else stopObsSocket();
     });
-    g_obsSocket->start();
+
+    if (g_enabled.load()) {
+        startObsSocket();
+    }
 }

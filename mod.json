@@ -4,7 +4,7 @@
         "win": "2.2091",
         "mac": "2.2091"
     },
-    "version": "v1.8.1",
+    "version": "v1.8.2",
     "id": "kreongd.qolmod",
     "name": "QOL Mod",
     "developer": "KreonGD",
@@ -53,7 +53,8 @@
         },
         "scroll-fix-group": {
             "type": "title",
-            "name": "Scroll Fix"
+            "name": "Scroll Fix",
+            "platforms": ["mac"]
         },
         "scroll-fix": {
             "name": "Enable",
@@ -68,7 +69,8 @@
             "type": "bool",
             "default": false,
             "enable-if": "setting:scroll-fix",
-            "enable-if-description": "Enable 'Scroll-Fix' To Change This Setting"
+            "enable-if-description": "Enable 'Scroll-Fix' To Change This Setting",
+            "platforms": ["mac"]
         },
         "invert-zoom": {
             "name": "Invert Pause/Menu Zoom Scroll",
@@ -76,7 +78,8 @@
             "type": "bool",
             "default": false,
             "enable-if": "setting:scroll-fix",
-            "enable-if-description": "Enable 'Scroll-Fix' To Change This Setting"
+            "enable-if-description": "Enable 'Scroll-Fix' To Change This Setting",
+            "platforms": ["mac"]
         },
         "obs-replay-namer-group": {
             "type": "title",
