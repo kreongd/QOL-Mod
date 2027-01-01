@@ -41,7 +41,7 @@ jobs:
 
     steps:
       - name: Download Platform Artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: artifacts
       
@@ -66,7 +66,7 @@ jobs:
           unzip -l "dist/$OUTPUT_FILE"
       
       - name: Upload Combined .geode
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: kreongd.qolmod
           path: dist/*.geode
