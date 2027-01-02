@@ -81,6 +81,15 @@
             "enable-if-description": "Enable 'Scroll-Fix' To Change This Setting",
             "platforms": ["mac"]
         },
+        "invert-editor-zoom": {
+            "name": "Invert Editor Zoom",
+            "description": "Inverts Scrolling In The Editor",
+            "type": "bool",
+            "default": false,
+            "enable-if": "setting:scroll-fix",
+            "enable-if-description": "Enable 'Scroll-Fix' To Change This Setting",
+            "platforms": ["mac"]
+        },
         "obs-replay-namer-group": {
             "type": "title",
             "name": "OBS Replay Namer"

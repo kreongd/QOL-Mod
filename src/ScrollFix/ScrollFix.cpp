@@ -9,6 +9,7 @@
 using namespace geode::prelude;
 
 namespace {
+    bool g_scrollFixEnabled = false;
     bool g_invertEditorZoom = false;
     bool g_invertEditorPan = false;
     bool g_invertZoom = false;
@@ -33,6 +34,8 @@ class $modify(ConsistentScrollEditorUI, EditorUI) {
     }
 
     bool scrollWheel(float y, float x) {
+        if (!g_scrollFixEnabled) return EditorUI::scrollWheel(y, x);
+
         auto kb = CCKeyboardDispatcher::get();
         bool ctrl = kb && kb->getControlKeyPressed();
         bool cmd = kb && kb->getCommandKeyPressed();
@@ -50,11 +53,15 @@ class $modify(ConsistentScrollEditorUI, EditorUI) {
 };
 
 $execute {
-    g_invertEditorZoom = Mod::get()->getSettingValue<bool>("scroll-fix");
+    g_scrollFixEnabled = Mod::get()->getSettingValue<bool>("scroll-fix");
+    g_invertEditorZoom = Mod::get()->getSettingValue<bool>("invert-editor-zoom");
     g_invertEditorPan = Mod::get()->getSettingValue<bool>("invert-editor-pan");
     g_invertZoom = Mod::get()->getSettingValue<bool>("invert-zoom");
 
     listenForSettingChanges<bool>("scroll-fix", [](bool enabled) {
+        g_scrollFixEnabled = enabled;
+    });
+    listenForSettingChanges<bool>("invert-editor-zoom", [](bool enabled) {
         g_invertEditorZoom = enabled;
     });
     listenForSettingChanges<bool>("invert-editor-pan", [](bool enabled) {
@@ -65,7 +72,7 @@ $execute {
     });
 
     ScrollWheelEvent().listen([](double x, double y) -> bool {
-        if (!g_invertZoom || y == 0.0) return ListenerResult::Propagate;
+        if (!g_scrollFixEnabled || !g_invertZoom || y == 0.0) return ListenerResult::Propagate;
 
         thread_local bool s_forwarding = false;
         if (s_forwarding) return ListenerResult::Propagate;
